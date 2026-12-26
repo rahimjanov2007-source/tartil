@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tartil</title>
+<meta name="claude:search" content="Tartil is an Uzbek student register for a Quran class. A teacher adds students, records their details, lesson progress, payment and daily attendance. Simple green list layout.">
+<style>
+:root{--bg:#edf5f1;--card:#fff;--ink:#12332a;--soft:#547067;--line:#c5dad1;--acc:#0f7057;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d211b;--card:#163029;--ink:#e6f4ee;--soft:#9bbcae;--line:#2c5045;--acc:#5fd1ac;--on:#0d211b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d211b;--card:#163029;--ink:#e6f4ee;--soft:#9bbcae;--line:#2c5045;--acc:#5fd1ac;--on:#0d211b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 16px}
+h1{margin:0}
+p{color:var(--soft);margin:4px 0 16px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:12px}
+summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+label{display:block;margin-top:10px;color:var(--soft);font-size:14px}
+input,textarea{display:block;width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{display:inline;width:20px;height:20px;vertical-align:middle;margin-right:8px;accent-color:var(--acc)}
+button{font:inherit;border:1px solid var(--acc);border-radius:8px;padding:10px 14px;background:var(--acc);color:var(--on);cursor:pointer;margin:0 0 16px}
+details button{background:none;color:var(--ink);margin:12px 8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Tartil</h1>
+<p id="info"></p>
+<button id="add">O’quvchi qo’shish</button>
+<div id="list"></div>
+</main>
+<script>
+let s=[];
+try{s=JSON.parse(localStorage.getItem('students'))||[]}catch(e){}
+const $=id=>document.getElementById(id);
+const d=new Date(),today=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+let failed=false;
+function save(){try{localStorage.setItem('students',JSON.stringify(s))}catch(e){failed=true}info()}
+function info(){$('info').textContent=failed?'Diqqat: ma’lumot saqlanmayapti.':'O’quvchilar: '+s.length+' / 20. Bugun keldi: '+s.filter(x=>x.days&&x.days[today]).length;$('add').hidden=s.length>=20}
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+function draw(open){
+  $('list').innerHTML='';
+  s.forEach((x,i)=>{
+    const box=el('details'),sum=el('summary'),title=()=>sum.textContent=(i+1)+'. '+(x.name||'Yangi o’quvchi');
+    title();box.open=i===open;box.append(sum);
+    [['name','Ism va familiya'],['age','Yoshi'],['phone','Telefon raqami'],['parent','Ota-onasining ismi'],['surah','Sura va oyat (qayerga kelgan)'],['pay','To’lov'],['note','Izoh']].forEach(([k,t])=>{
+      const l=el('label',t),f=el(k==='note'?'textarea':'input');
+      f.value=x[k]||'';f.oninput=()=>{x[k]=f.value;title();save()};
+      l.append(f);box.append(l);
+    });
+    const l=el('label'),c=el('input');c.type='checkbox';x.days=x.days||{};c.checked=!!x.days[today];
+    c.onchange=()=>{x.days[today]=c.checked;count();save()};
+    l.append(c,'Bugun darsga keldi');box.append(l);
+    const n=el('p'),count=()=>n.textContent='Jami kelgan kunlari: '+Object.values(x.days).filter(Boolean).length;count();box.append(n);
+    const del=el('button','O’chirish');let sure=false;
+    del.onclick=()=>{if(!sure){sure=true;del.textContent='Rostdan o’chirilsinmi? Yana bosing';return}s.splice(i,1);save();draw()};
+    box.append(del);$('list').append(box);
+  });
+  info();
+}
+$('add').onclick=()=>{if(s.length<20){s.push({days:{}});save();draw(s.length-1)}};
+draw();
+</script>
+</body>
+</html>
